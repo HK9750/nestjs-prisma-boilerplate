@@ -20,7 +20,7 @@ const config: runtime.GetPrismaClientConfig = {
   "clientVersion": "7.2.0",
   "engineVersion": "0c8ef2ce45c83248ab3df073180d5eda9e8be7a3",
   "activeProvider": "postgresql",
-  "inlineSchema": "generator client {\n  provider = \"prisma-client\"\n  output   = \"./generated\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n}\n\nenum UserRole {\n  USER\n  ADMIN\n}\n\nmodel User {\n  id        String   @id @default(uuid())\n  email     String   @unique\n  password  String\n  role      UserRole @default(USER)\n  isActive  Boolean  @default(true)\n  createdAt DateTime @default(now())\n  updatedAt DateTime @updatedAt\n}\n",
+  "inlineSchema": "generator client {\n  provider = \"prisma-client\"\n  output   = \"./generated\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n}\n\n// ============================================\n// Enums\n// ============================================\n\nenum UserRole {\n  USER\n  ADMIN\n}\n\nenum EventType {\n  UserRegistered\n  PasswordResetRequested\n  OrderPlaced\n  PaymentFailed\n  SystemAlert\n}\n\nenum NotificationChannel {\n  EMAIL\n  SMS\n  PUSH\n  WEBHOOK\n}\n\nenum NotificationPriority {\n  HIGH\n  NORMAL\n  LOW\n}\n\nenum NotificationStatus {\n  PENDING\n  PROCESSING\n  DELIVERED\n  FAILED\n  DLQ\n}\n\n// ============================================\n// User Models\n// ============================================\n\nmodel User {\n  id          String          @id @default(uuid())\n  email       String          @unique\n  password    String\n  role        UserRole        @default(USER)\n  isActive    Boolean         @default(true)\n  createdAt   DateTime        @default(now())\n  updatedAt   DateTime        @updatedAt\n  preferences UserPreference?\n}\n\n// ============================================\n// Notification Models\n// ============================================\n\n/// Stores incoming notification events for tracking and idempotency\nmodel NotificationEvent {\n  id            String               @id @default(uuid())\n  eventId       String               @unique\n  eventType     EventType\n  sourceService String\n  timestamp     DateTime\n  payload       Json\n  correlationId String\n  priority      NotificationPriority @default(NORMAL)\n  processedAt   DateTime?\n  createdAt     DateTime             @default(now())\n  logs          NotificationLog[]\n\n  @@index([eventType])\n  @@index([correlationId])\n  @@index([createdAt])\n}\n\n/// Per-user notification preferences\nmodel UserPreference {\n  id              String                @id @default(uuid())\n  userId          String                @unique\n  enabledChannels NotificationChannel[]\n  quietHoursStart Int? // Hour in 24h format (0-23)\n  quietHoursEnd   Int? // Hour in 24h format (0-23)\n  locale          String                @default(\"en\")\n  timezone        String                @default(\"UTC\")\n  createdAt       DateTime              @default(now())\n  updatedAt       DateTime              @updatedAt\n  user            User                  @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  @@index([userId])\n}\n\n/// Versioned notification templates per event type and channel\nmodel NotificationTemplate {\n  id        String              @id @default(uuid())\n  eventType EventType\n  channel   NotificationChannel\n  name      String\n  subject   String? // For email\n  body      String\n  version   Int                 @default(1)\n  isActive  Boolean             @default(true)\n  createdAt DateTime            @default(now())\n  updatedAt DateTime            @updatedAt\n\n  @@unique([eventType, channel, version])\n  @@index([eventType, channel, isActive])\n}\n\n/// Tracks notification delivery attempts and outcomes\nmodel NotificationLog {\n  id             String              @id @default(uuid())\n  eventId        String\n  channel        NotificationChannel\n  status         NotificationStatus\n  recipientId    String?\n  recipientEmail String?\n  recipientPhone String?\n  attemptCount   Int                 @default(1)\n  errorMessage   String?\n  processedAt    DateTime            @default(now())\n  event          NotificationEvent   @relation(fields: [eventId], references: [eventId], onDelete: Cascade)\n\n  @@index([eventId])\n  @@index([channel])\n  @@index([status])\n  @@index([processedAt])\n}\n\n/// Tracks messages that ended up in Dead Letter Queues\nmodel DeadLetterMessage {\n  id              String              @id @default(uuid())\n  originalEventId String\n  channel         NotificationChannel\n  messageBody     Json\n  errorReason     String\n  retryCount      Int\n  queuedAt        DateTime            @default(now())\n  replayedAt      DateTime?\n\n  @@index([channel])\n  @@index([queuedAt])\n  @@index([originalEventId])\n}\n",
   "runtimeDataModel": {
     "models": {},
     "enums": {},
@@ -28,7 +28,7 @@ const config: runtime.GetPrismaClientConfig = {
   }
 }
 
-config.runtimeDataModel = JSON.parse("{\"models\":{\"User\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"email\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"password\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"role\",\"kind\":\"enum\",\"type\":\"UserRole\"},{\"name\":\"isActive\",\"kind\":\"scalar\",\"type\":\"Boolean\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"updatedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"}],\"dbName\":null}},\"enums\":{},\"types\":{}}")
+config.runtimeDataModel = JSON.parse("{\"models\":{\"User\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"email\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"password\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"role\",\"kind\":\"enum\",\"type\":\"UserRole\"},{\"name\":\"isActive\",\"kind\":\"scalar\",\"type\":\"Boolean\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"updatedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"preferences\",\"kind\":\"object\",\"type\":\"UserPreference\",\"relationName\":\"UserToUserPreference\"}],\"dbName\":null},\"NotificationEvent\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"eventId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"eventType\",\"kind\":\"enum\",\"type\":\"EventType\"},{\"name\":\"sourceService\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"timestamp\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"payload\",\"kind\":\"scalar\",\"type\":\"Json\"},{\"name\":\"correlationId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"priority\",\"kind\":\"enum\",\"type\":\"NotificationPriority\"},{\"name\":\"processedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"logs\",\"kind\":\"object\",\"type\":\"NotificationLog\",\"relationName\":\"NotificationEventToNotificationLog\"}],\"dbName\":null},\"UserPreference\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"enabledChannels\",\"kind\":\"enum\",\"type\":\"NotificationChannel\"},{\"name\":\"quietHoursStart\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"quietHoursEnd\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"locale\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"timezone\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"updatedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"user\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"UserToUserPreference\"}],\"dbName\":null},\"NotificationTemplate\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"eventType\",\"kind\":\"enum\",\"type\":\"EventType\"},{\"name\":\"channel\",\"kind\":\"enum\",\"type\":\"NotificationChannel\"},{\"name\":\"name\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"subject\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"body\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"version\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"isActive\",\"kind\":\"scalar\",\"type\":\"Boolean\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"updatedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"}],\"dbName\":null},\"NotificationLog\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"eventId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"channel\",\"kind\":\"enum\",\"type\":\"NotificationChannel\"},{\"name\":\"status\",\"kind\":\"enum\",\"type\":\"NotificationStatus\"},{\"name\":\"recipientId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"recipientEmail\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"recipientPhone\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"attemptCount\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"errorMessage\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"processedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"event\",\"kind\":\"object\",\"type\":\"NotificationEvent\",\"relationName\":\"NotificationEventToNotificationLog\"}],\"dbName\":null},\"DeadLetterMessage\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"originalEventId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"channel\",\"kind\":\"enum\",\"type\":\"NotificationChannel\"},{\"name\":\"messageBody\",\"kind\":\"scalar\",\"type\":\"Json\"},{\"name\":\"errorReason\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"retryCount\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"queuedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"replayedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"}],\"dbName\":null}},\"enums\":{},\"types\":{}}")
 
 async function decodeBase64AsWasm(wasmBase64: string): Promise<WebAssembly.Module> {
   const { Buffer } = await import('node:buffer')
@@ -183,6 +183,56 @@ export interface PrismaClient<
     * ```
     */
   get user(): Prisma.UserDelegate<ExtArgs, { omit: OmitOpts }>;
+
+  /**
+   * `prisma.notificationEvent`: Exposes CRUD operations for the **NotificationEvent** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more NotificationEvents
+    * const notificationEvents = await prisma.notificationEvent.findMany()
+    * ```
+    */
+  get notificationEvent(): Prisma.NotificationEventDelegate<ExtArgs, { omit: OmitOpts }>;
+
+  /**
+   * `prisma.userPreference`: Exposes CRUD operations for the **UserPreference** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more UserPreferences
+    * const userPreferences = await prisma.userPreference.findMany()
+    * ```
+    */
+  get userPreference(): Prisma.UserPreferenceDelegate<ExtArgs, { omit: OmitOpts }>;
+
+  /**
+   * `prisma.notificationTemplate`: Exposes CRUD operations for the **NotificationTemplate** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more NotificationTemplates
+    * const notificationTemplates = await prisma.notificationTemplate.findMany()
+    * ```
+    */
+  get notificationTemplate(): Prisma.NotificationTemplateDelegate<ExtArgs, { omit: OmitOpts }>;
+
+  /**
+   * `prisma.notificationLog`: Exposes CRUD operations for the **NotificationLog** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more NotificationLogs
+    * const notificationLogs = await prisma.notificationLog.findMany()
+    * ```
+    */
+  get notificationLog(): Prisma.NotificationLogDelegate<ExtArgs, { omit: OmitOpts }>;
+
+  /**
+   * `prisma.deadLetterMessage`: Exposes CRUD operations for the **DeadLetterMessage** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more DeadLetterMessages
+    * const deadLetterMessages = await prisma.deadLetterMessage.findMany()
+    * ```
+    */
+  get deadLetterMessage(): Prisma.DeadLetterMessageDelegate<ExtArgs, { omit: OmitOpts }>;
 }
 
 export function getPrismaClientClass(): PrismaClientConstructor {

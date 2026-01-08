@@ -10,10 +10,4 @@ export class RegisterDto {
     @MinLength(6, { message: 'Password must be at least 6 characters' })
     @MaxLength(100, { message: 'Password must not exceed 100 characters' })
     password: string;
-
-    @IsString()
-    @IsNotEmpty({ message: 'Name is required' })
-    @MinLength(2, { message: 'Name must be at least 2 characters' })
-    @MaxLength(100, { message: 'Name must not exceed 100 characters' })
-    name: string;
 }

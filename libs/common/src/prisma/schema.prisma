@@ -7,19 +7,147 @@ datasource db {
   provider = "postgresql"
 }
 
+// ============================================
+// Enums
+// ============================================
 
 enum UserRole {
   USER
   ADMIN
 }
 
-model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  password  String
-  role      UserRole @default(USER)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+enum EventType {
+  UserRegistered
+  PasswordResetRequested
+  OrderPlaced
+  PaymentFailed
+  SystemAlert
 }
 
+enum NotificationChannel {
+  EMAIL
+  SMS
+  PUSH
+  WEBHOOK
+}
+
+enum NotificationPriority {
+  HIGH
+  NORMAL
+  LOW
+}
+
+enum NotificationStatus {
+  PENDING
+  PROCESSING
+  DELIVERED
+  FAILED
+  DLQ
+}
+
+// ============================================
+// User Models
+// ============================================
+
+model User {
+  id          String           @id @default(uuid())
+  email       String           @unique
+  password    String
+  role        UserRole         @default(USER)
+  isActive    Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  preferences UserPreference?
+}
+
+// ============================================
+// Notification Models
+// ============================================
+
+/// Stores incoming notification events for tracking and idempotency
+model NotificationEvent {
+  id            String               @id @default(uuid())
+  eventId       String               @unique
+  eventType     EventType
+  sourceService String
+  timestamp     DateTime
+  payload       Json
+  correlationId String
+  priority      NotificationPriority @default(NORMAL)
+  processedAt   DateTime?
+  createdAt     DateTime             @default(now())
+  logs          NotificationLog[]
+
+  @@index([eventType])
+  @@index([correlationId])
+  @@index([createdAt])
+}
+
+/// Per-user notification preferences
+model UserPreference {
+  id              String                @id @default(uuid())
+  userId          String                @unique
+  enabledChannels NotificationChannel[]
+  quietHoursStart Int?                  // Hour in 24h format (0-23)
+  quietHoursEnd   Int?                  // Hour in 24h format (0-23)
+  locale          String                @default("en")
+  timezone        String                @default("UTC")
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  user            User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Versioned notification templates per event type and channel
+model NotificationTemplate {
+  id        String              @id @default(uuid())
+  eventType EventType
+  channel   NotificationChannel
+  name      String
+  subject   String?             // For email
+  body      String
+  version   Int                 @default(1)
+  isActive  Boolean             @default(true)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  @@unique([eventType, channel, version])
+  @@index([eventType, channel, isActive])
+}
+
+/// Tracks notification delivery attempts and outcomes
+model NotificationLog {
+  id             String              @id @default(uuid())
+  eventId        String
+  channel        NotificationChannel
+  status         NotificationStatus
+  recipientId    String?
+  recipientEmail String?
+  recipientPhone String?
+  attemptCount   Int                 @default(1)
+  errorMessage   String?
+  processedAt    DateTime            @default(now())
+  event          NotificationEvent   @relation(fields: [eventId], references: [eventId], onDelete: Cascade)
+
+  @@index([eventId])
+  @@index([channel])
+  @@index([status])
+  @@index([processedAt])
+}
+
+/// Tracks messages that ended up in Dead Letter Queues
+model DeadLetterMessage {
+  id              String              @id @default(uuid())
+  originalEventId String
+  channel         NotificationChannel
+  messageBody     Json
+  errorReason     String
+  retryCount      Int
+  queuedAt        DateTime            @default(now())
+  replayedAt      DateTime?
+
+  @@index([channel])
+  @@index([queuedAt])
+  @@index([originalEventId])
+}

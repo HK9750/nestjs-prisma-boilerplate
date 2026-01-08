@@ -15,3 +15,44 @@ export const UserRole = {
 } as const
 
 export type UserRole = (typeof UserRole)[keyof typeof UserRole]
+
+
+export const EventType = {
+  UserRegistered: 'UserRegistered',
+  PasswordResetRequested: 'PasswordResetRequested',
+  OrderPlaced: 'OrderPlaced',
+  PaymentFailed: 'PaymentFailed',
+  SystemAlert: 'SystemAlert'
+} as const
+
+export type EventType = (typeof EventType)[keyof typeof EventType]
+
+
+export const NotificationChannel = {
+  EMAIL: 'EMAIL',
+  SMS: 'SMS',
+  PUSH: 'PUSH',
+  WEBHOOK: 'WEBHOOK'
+} as const
+
+export type NotificationChannel = (typeof NotificationChannel)[keyof typeof NotificationChannel]
+
+
+export const NotificationPriority = {
+  HIGH: 'HIGH',
+  NORMAL: 'NORMAL',
+  LOW: 'LOW'
+} as const
+
+export type NotificationPriority = (typeof NotificationPriority)[keyof typeof NotificationPriority]
+
+
+export const NotificationStatus = {
+  PENDING: 'PENDING',
+  PROCESSING: 'PROCESSING',
+  DELIVERED: 'DELIVERED',
+  FAILED: 'FAILED',
+  DLQ: 'DLQ'
+} as const
+
+export type NotificationStatus = (typeof NotificationStatus)[keyof typeof NotificationStatus]

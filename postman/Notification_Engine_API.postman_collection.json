@@ -1,0 +1,940 @@
+{
+  "info": {
+    "name": "Notification Engine API",
+    "description": "Comprehensive API collection for the Notification Engine - an event-driven notification system built with NestJS, SNS, and SQS.\n\n## Authentication\n- Most endpoints require JWT authentication\n- Use the Auth > Login endpoint to get a token\n- Token is automatically set in collection variables\n\n## Route Types\n- **Public Routes**: No authentication required\n- **Protected Routes**: Require valid JWT token\n- **Admin Routes**: Require JWT token with ADMIN role\n\n## Event Types\n- UserRegistered\n- PasswordResetRequested\n- OrderPlaced\n- PaymentFailed\n- SystemAlert\n\n## Notification Channels\n- EMAIL\n- SMS\n- PUSH\n- WEBHOOK",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "eventId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "templateId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "🔐 Auth",
+      "description": "Authentication endpoints for user registration and login",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"SecurePassword123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            },
+            "description": "Register a new user account. No authentication required."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.id) {",
+                  "        pm.collectionVariables.set('userId', response.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"AdminPassword123!\",\n  \"role\": \"ADMIN\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            },
+            "description": "Register an admin user. Use this for testing admin-only endpoints."
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"AdminPassword123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Login to get JWT access token. Token is automatically saved to collection variables."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.accessToken) {",
+                  "        pm.collectionVariables.set('accessToken', response.accessToken);",
+                  "        console.log('Token saved successfully');",
+                  "    }",
+                  "    if (response.user && response.user.id) {",
+                  "        pm.collectionVariables.set('userId', response.user.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "me"]
+            },
+            "description": "Get the currently authenticated user's profile. Requires JWT token."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "📨 Events (Public)",
+      "description": "Event ingestion endpoints - These are PUBLIC routes for internal services to publish events",
+      "item": [
+        {
+          "name": "Publish Event - UserRegistered",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{$guid}}",
+                "description": "Optional correlation ID for tracing"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{$guid}}\",\n  \"eventType\": \"UserRegistered\",\n  \"sourceService\": \"auth-service\",\n  \"timestamp\": \"{{$isoTimestamp}}\",\n  \"payload\": {\n    \"userId\": \"user-123\",\n    \"email\": \"newuser@example.com\",\n    \"name\": \"John Doe\"\n  },\n  \"correlationId\": \"{{$guid}}\",\n  \"priority\": \"NORMAL\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["events"]
+            },
+            "description": "Publish a UserRegistered event. This is a PUBLIC endpoint for internal services."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 202) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.eventId) {",
+                  "        pm.collectionVariables.set('eventId', response.eventId);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publish Event - PasswordResetRequested",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{$guid}}\",\n  \"eventType\": \"PasswordResetRequested\",\n  \"sourceService\": \"auth-service\",\n  \"timestamp\": \"{{$isoTimestamp}}\",\n  \"payload\": {\n    \"userId\": \"user-123\",\n    \"email\": \"user@example.com\",\n    \"phone\": \"+1234567890\",\n    \"resetCode\": \"123456\"\n  },\n  \"correlationId\": \"{{$guid}}\",\n  \"priority\": \"HIGH\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["events"]
+            },
+            "description": "Publish a PasswordResetRequested event with HIGH priority."
+          },
+          "response": []
+        },
+        {
+          "name": "Publish Event - OrderPlaced",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{$guid}}\",\n  \"eventType\": \"OrderPlaced\",\n  \"sourceService\": \"order-service\",\n  \"timestamp\": \"{{$isoTimestamp}}\",\n  \"payload\": {\n    \"userId\": \"user-123\",\n    \"email\": \"customer@example.com\",\n    \"orderId\": \"ORD-12345\",\n    \"orderTotal\": 99.99,\n    \"items\": [\"Product A\", \"Product B\"]\n  },\n  \"correlationId\": \"{{$guid}}\",\n  \"priority\": \"NORMAL\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["events"]
+            },
+            "description": "Publish an OrderPlaced event."
+          },
+          "response": []
+        },
+        {
+          "name": "Publish Event - PaymentFailed",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{$guid}}\",\n  \"eventType\": \"PaymentFailed\",\n  \"sourceService\": \"payment-service\",\n  \"timestamp\": \"{{$isoTimestamp}}\",\n  \"payload\": {\n    \"userId\": \"user-123\",\n    \"email\": \"customer@example.com\",\n    \"phone\": \"+1234567890\",\n    \"orderId\": \"ORD-12345\",\n    \"reason\": \"Insufficient funds\"\n  },\n  \"correlationId\": \"{{$guid}}\",\n  \"priority\": \"HIGH\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["events"]
+            },
+            "description": "Publish a PaymentFailed event with HIGH priority."
+          },
+          "response": []
+        },
+        {
+          "name": "Publish Event - SystemAlert",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{$guid}}\",\n  \"eventType\": \"SystemAlert\",\n  \"sourceService\": \"monitoring-service\",\n  \"timestamp\": \"{{$isoTimestamp}}\",\n  \"payload\": {\n    \"alertType\": \"critical\",\n    \"message\": \"Database connection pool exhausted\",\n    \"webhookUrl\": \"https://hooks.slack.com/services/xxx\"\n  },\n  \"correlationId\": \"{{$guid}}\",\n  \"priority\": \"HIGH\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["events"]
+            },
+            "description": "Publish a SystemAlert event with webhook delivery."
+          },
+          "response": []
+        },
+        {
+          "name": "Publish Batch Events",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"events\": [\n    {\n      \"eventId\": \"{{$guid}}\",\n      \"eventType\": \"UserRegistered\",\n      \"sourceService\": \"batch-import\",\n      \"timestamp\": \"{{$isoTimestamp}}\",\n      \"payload\": {\n        \"userId\": \"batch-user-1\",\n        \"email\": \"batch1@example.com\"\n      },\n      \"correlationId\": \"batch-001\"\n    },\n    {\n      \"eventId\": \"{{$guid}}\",\n      \"eventType\": \"UserRegistered\",\n      \"sourceService\": \"batch-import\",\n      \"timestamp\": \"{{$isoTimestamp}}\",\n      \"payload\": {\n        \"userId\": \"batch-user-2\",\n        \"email\": \"batch2@example.com\"\n      },\n      \"correlationId\": \"batch-001\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/batch",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "batch"]
+            },
+            "description": "Publish multiple events in a single batch request."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "📊 Events (Protected)",
+      "description": "Event status and tracking endpoints - Requires JWT authentication",
+      "item": [
+        {
+          "name": "Get Event Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "{{eventId}}"]
+            },
+            "description": "Get full details of an event including delivery logs. Requires authentication."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Event Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "{{eventId}}", "status"]
+            },
+            "description": "Get delivery status per channel for an event. Requires authentication."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "⚙️ User Preferences",
+      "description": "User notification preferences - Control channels, quiet hours, and locale",
+      "item": [
+        {
+          "name": "Get User Preferences",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/preferences/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["preferences", "{{userId}}"]
+            },
+            "description": "Get notification preferences for a user. Returns defaults if none set."
+          },
+          "response": []
+        },
+        {
+          "name": "Create User Preferences",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabledChannels\": [\"EMAIL\", \"PUSH\"],\n  \"quietHoursStart\": 22,\n  \"quietHoursEnd\": 7,\n  \"locale\": \"en\",\n  \"timezone\": \"America/New_York\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/preferences/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["preferences", "{{userId}}"]
+            },
+            "description": "Create notification preferences for a user."
+          },
+          "response": []
+        },
+        {
+          "name": "Update User Preferences",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabledChannels\": [\"EMAIL\", \"SMS\", \"PUSH\"],\n  \"quietHoursStart\": 23,\n  \"quietHoursEnd\": 6\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/preferences/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["preferences", "{{userId}}"]
+            },
+            "description": "Update notification preferences for a user."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete User Preferences",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/preferences/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["preferences", "{{userId}}"]
+            },
+            "description": "Delete user preferences, reverting to defaults."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "📝 Templates (Public)",
+      "description": "Read-only template endpoints - Public access for viewing templates",
+      "item": [
+        {
+          "name": "Get All Templates",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/templates",
+              "host": ["{{baseUrl}}"],
+              "path": ["templates"]
+            },
+            "description": "Get all notification templates. Public access."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Templates by Event Type",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/templates?eventType=UserRegistered",
+              "host": ["{{baseUrl}}"],
+              "path": ["templates"],
+              "query": [
+                {
+                  "key": "eventType",
+                  "value": "UserRegistered"
+                }
+              ]
+            },
+            "description": "Get templates filtered by event type."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Templates by Channel",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/templates?channel=EMAIL&isActive=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["templates"],
+              "query": [
+                {
+                  "key": "channel",
+                  "value": "EMAIL"
+                },
+                {
+                  "key": "isActive",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Get active templates for a specific channel."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Template by ID",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/templates/{{templateId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["templates", "{{templateId}}"]
+            },
+            "description": "Get a specific template by ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Active Template",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/templates/active/UserRegistered/EMAIL",
+              "host": ["{{baseUrl}}"],
+              "path": ["templates", "active", "UserRegistered", "EMAIL"]
+            },
+            "description": "Get the currently active template for an event type and channel."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "📝 Templates (Admin)",
+      "description": "Template management endpoints - Admin only",
+      "item": [
+        {
+          "name": "Create Template - Email Welcome",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventType\": \"UserRegistered\",\n  \"channel\": \"EMAIL\",\n  \"name\": \"Welcome Email\",\n  \"subject\": \"Welcome to Our Platform, {{name}}!\",\n  \"body\": \"Hello {{name}},\\n\\nWelcome to our platform! Your account has been created successfully.\\n\\nYour email: {{email}}\\n\\nBest regards,\\nThe Team\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/templates",
+              "host": ["{{baseUrl}}"],
+              "path": ["templates"]
+            },
+            "description": "Create a new email template for UserRegistered events. Admin only."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.id) {",
+                  "        pm.collectionVariables.set('templateId', response.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Template - SMS OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventType\": \"PasswordResetRequested\",\n  \"channel\": \"SMS\",\n  \"name\": \"Password Reset SMS\",\n  \"body\": \"Your password reset code is: {{resetCode}}. Valid for 10 minutes.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/templates",
+              "host": ["{{baseUrl}}"],
+              "path": ["templates"]
+            },
+            "description": "Create an SMS template for password reset. Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Template - Push Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventType\": \"OrderPlaced\",\n  \"channel\": \"PUSH\",\n  \"name\": \"Order Confirmation Push\",\n  \"subject\": \"Order Confirmed! 🎉\",\n  \"body\": \"Your order #{{orderId}} has been confirmed.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/templates",
+              "host": ["{{baseUrl}}"],
+              "path": ["templates"]
+            },
+            "description": "Create a push notification template. Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Template Versions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/templates/versions/UserRegistered/EMAIL",
+              "host": ["{{baseUrl}}"],
+              "path": ["templates", "versions", "UserRegistered", "EMAIL"]
+            },
+            "description": "Get all versions of a template. Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Template",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Welcome to Our Amazing Platform, {{name}}!\",\n  \"body\": \"Hi {{name}},\\n\\nThank you for joining us! We're excited to have you.\\n\\nYour registered email: {{email}}\\n\\nCheers,\\nThe Team\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/templates/{{templateId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["templates", "{{templateId}}"]
+            },
+            "description": "Update a template (creates a new version). Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Activate Template Version",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/templates/{{templateId}}/activate",
+              "host": ["{{baseUrl}}"],
+              "path": ["templates", "{{templateId}}", "activate"]
+            },
+            "description": "Activate a specific template version. Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Template",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/templates/{{templateId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["templates", "{{templateId}}"]
+            },
+            "description": "Delete a template. Admin only."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "☠️ Dead Letter Queue (Admin)",
+      "description": "DLQ management endpoints - Admin only. Inspect and replay failed messages.",
+      "item": [
+        {
+          "name": "Get DLQ Depth Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dlq/stats/depth",
+              "host": ["{{baseUrl}}"],
+              "path": ["dlq", "stats", "depth"]
+            },
+            "description": "Get the count of messages in DLQ per channel. Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "List DLQ Messages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dlq?limit=20&offset=0",
+              "host": ["{{baseUrl}}"],
+              "path": ["dlq"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "List all DLQ messages with pagination. Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "List DLQ Messages by Channel",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dlq?channel=EMAIL&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["dlq"],
+              "query": [
+                {
+                  "key": "channel",
+                  "value": "EMAIL"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "List DLQ messages filtered by channel. Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Get DLQ Message Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dlq/:dlqMessageId",
+              "host": ["{{baseUrl}}"],
+              "path": ["dlq", ":dlqMessageId"],
+              "variable": [
+                {
+                  "key": "dlqMessageId",
+                  "value": "uuid-here"
+                }
+              ]
+            },
+            "description": "Get full details of a DLQ message. Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Replay Single DLQ Message",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dlq/:dlqMessageId/replay",
+              "host": ["{{baseUrl}}"],
+              "path": ["dlq", ":dlqMessageId", "replay"],
+              "variable": [
+                {
+                  "key": "dlqMessageId",
+                  "value": "uuid-here"
+                }
+              ]
+            },
+            "description": "Replay a single DLQ message. Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Replay Multiple DLQ Messages",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    \"uuid-1\",\n    \"uuid-2\",\n    \"uuid-3\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/dlq/replay/batch",
+              "host": ["{{baseUrl}}"],
+              "path": ["dlq", "replay", "batch"]
+            },
+            "description": "Replay multiple DLQ messages in batch. Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete DLQ Message",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dlq/:dlqMessageId",
+              "host": ["{{baseUrl}}"],
+              "path": ["dlq", ":dlqMessageId"],
+              "variable": [
+                {
+                  "key": "dlqMessageId",
+                  "value": "uuid-here"
+                }
+              ]
+            },
+            "description": "Delete a DLQ message permanently. Admin only."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "👥 Users (Admin)",
+      "description": "User management endpoints",
+      "item": [
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["users"]
+            },
+            "description": "Get all users. Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "{{userId}}"]
+            },
+            "description": "Get a specific user by ID."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🏥 Health",
+      "description": "Health check endpoints",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Public health check endpoint."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

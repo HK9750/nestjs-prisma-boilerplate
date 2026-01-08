@@ -1,16 +1,22 @@
 services:
+  # PostgreSQL Database
   postgres:
     image: postgres:15
-    container_name: dole_postgres
+    container_name: notification_engine_postgres
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: dole_db
+      POSTGRES_PASSWORD: notification_engine_pass
+      POSTGRES_DB: notification_engine_db
     ports:
-      - '5432:5432'
+      - '5445:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: always
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   postgres_data:

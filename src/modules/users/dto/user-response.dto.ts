@@ -1,5 +1,5 @@
 import { Exclude, Expose } from 'class-transformer';
-import type { User } from '@app/common/prisma';
+import type { User, UserRole } from '@app/common/prisma';
 
 @Exclude()
 export class UserResponseDto {
@@ -10,10 +10,16 @@ export class UserResponseDto {
     email: string;
 
     @Expose()
+    role: UserRole;
+
+    @Expose()
     isActive: boolean;
 
     @Expose()
     createdAt: Date;
+
+    @Expose()
+    updatedAt: Date;
 
     constructor(user: User) {
         Object.assign(this, user);

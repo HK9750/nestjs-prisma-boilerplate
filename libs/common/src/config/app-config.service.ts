@@ -37,5 +37,32 @@ export class AppConfigService {
     get jwtExpiresIn(): string {
         return this.configService.get('JWT_EXPIRES_IN', { infer: true });
     }
-}
 
+    get awsRegion(): string {
+        return this.configService.get('AWS_REGION', { infer: true });
+    }
+
+    get awsEndpoint(): string {
+        return this.configService.get('AWS_ENDPOINT', { infer: true });
+    }
+
+    get awsAccessKeyId(): string {
+        return this.configService.get('AWS_ACCESS_KEY_ID', { infer: true });
+    }
+
+    get awsSecretAccessKey(): string {
+        return this.configService.get('AWS_SECRET_ACCESS_KEY', { infer: true });
+    }
+
+    get workerPollIntervalMs(): number {
+        return this.configService.get('WORKER_POLL_INTERVAL_MS', { infer: true });
+    }
+
+    get workerMaxRetries(): number {
+        return this.configService.get('WORKER_MAX_RETRIES', { infer: true });
+    }
+
+    get workerVisibilityTimeout(): number {
+        return this.configService.get('WORKER_VISIBILITY_TIMEOUT', { infer: true });
+    }
+}

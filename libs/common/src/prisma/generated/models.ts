@@ -9,4 +9,9 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/User'
+export type * from './models/NotificationEvent'
+export type * from './models/UserPreference'
+export type * from './models/NotificationTemplate'
+export type * from './models/NotificationLog'
+export type * from './models/DeadLetterMessage'
 export type * from './commonInputTypes'

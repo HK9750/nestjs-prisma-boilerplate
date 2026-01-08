@@ -42,3 +42,28 @@ export { Prisma }
  * 
  */
 export type User = Prisma.UserModel
+/**
+ * Model NotificationEvent
+ * Stores incoming notification events for tracking and idempotency
+ */
+export type NotificationEvent = Prisma.NotificationEventModel
+/**
+ * Model UserPreference
+ * Per-user notification preferences
+ */
+export type UserPreference = Prisma.UserPreferenceModel
+/**
+ * Model NotificationTemplate
+ * Versioned notification templates per event type and channel
+ */
+export type NotificationTemplate = Prisma.NotificationTemplateModel
+/**
+ * Model NotificationLog
+ * Tracks notification delivery attempts and outcomes
+ */
+export type NotificationLog = Prisma.NotificationLogModel
+/**
+ * Model DeadLetterMessage
+ * Tracks messages that ended up in Dead Letter Queues
+ */
+export type DeadLetterMessage = Prisma.DeadLetterMessageModel

@@ -38,6 +38,36 @@ export class EnvironmentVariables {
     @IsString()
     @IsOptional()
     JWT_EXPIRES_IN: string = '7d';
+
+    // AWS / LocalStack Configuration
+    @IsString()
+    @IsOptional()
+    AWS_REGION: string = 'us-east-1';
+
+    @IsString()
+    @IsOptional()
+    AWS_ENDPOINT: string = 'http://localhost:4566';
+
+    @IsString()
+    @IsOptional()
+    AWS_ACCESS_KEY_ID: string = 'test';
+
+    @IsString()
+    @IsOptional()
+    AWS_SECRET_ACCESS_KEY: string = 'test';
+
+    // Worker Configuration
+    @IsNumber()
+    @IsOptional()
+    WORKER_POLL_INTERVAL_MS: number = 5000;
+
+    @IsNumber()
+    @IsOptional()
+    WORKER_MAX_RETRIES: number = 3;
+
+    @IsNumber()
+    @IsOptional()
+    WORKER_VISIBILITY_TIMEOUT: number = 30;
 }
 
 export function validate(config: Record<string, unknown>): EnvironmentVariables {
